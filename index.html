@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>恒生 PB 风控系统 · AI Copilot 原型</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #1890ff;
+    --blue-600: #096dd9;
+    --blue-700: #0958d9;
+    --blue-100: #e6f4ff;
+    --blue-200: #bae0ff;
+    --bg: #f0f2f5;
+    --line: #e6eaf2;
+    --line-strong: #d9e2ee;
+    --text: #1f2b3d;
+    --text-2: #5b6b83;
+    --text-3: #8b98ab;
+    --green: #52c41a;
+    --green-dark: #237804;
+    --green-bg: #f6ffed;
+    --purple: #722ed1;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(16, 34, 64, .04);
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, select, textarea { font-family: inherit; }
+
+  .app { height: 100vh; display: flex; flex-direction: column; }
+
+  /* ============ 顶部栏 ============ */
+  .topbar {
+    height: 60px; flex: none;
+    display: flex; align-items: center; gap: 28px;
+    padding: 0 22px;
+    background: #fff; border-bottom: 1px solid var(--line);
+    z-index: 20;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #40a9ff, #096dd9);
+    color: #fff; font-weight: 700; font-size: 13px; letter-spacing: .5px;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 10px rgba(24, 144, 255, .28);
+  }
+
+  .brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+  .brand-text strong { font-size: 15px; letter-spacing: .2px; }
+  .brand-text span { font-size: 9.5px; color: var(--text-3); letter-spacing: .7px; text-transform: uppercase; }
+
+  .mode-switch { display: flex; gap: 2px; padding: 3px; background: #f0f3f8; border-radius: 8px; }
+
+  .mode-btn {
+    height: 32px; padding: 0 20px; border: none; border-radius: 6px;
+    background: transparent; color: var(--text-2);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: background .2s, color .2s, box-shadow .2s;
+  }
+  .mode-btn:hover { color: var(--blue-600); background: rgba(255, 255, 255, .7); }
+  .mode-btn.active { background: var(--blue); color: #fff; box-shadow: 0 2px 8px rgba(24, 144, 255, .32); }
+  .mode-btn:focus-visible { outline: 2px solid var(--blue-200); outline-offset: 1px; }
+
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-2); }
+  .sys-status { display: inline-flex; align-items: center; gap: 6px; }
+  .sys-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(82, 196, 26, .12); }
+  .divider { width: 1px; height: 16px; background: var(--line-strong); }
+  .user-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--blue-100); color: var(--blue-600);
+    border: 1px solid var(--blue-200);
+    display: grid; place-items: center; font-size: 12px; font-weight: 600;
+  }
+
+  /* ============ 主体分栏 ============ */
+  .body { flex: 1; display: flex; min-height: 0; }
+
+  /* ---- 左侧产品栏 ---- */
+  .rail {
+    width: 286px; flex: none; min-height: 0;
+    background: #fff; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column;
+  }
+
+  .rail-head { padding: 16px 14px 12px; border-bottom: 1px solid #f0f3f8; }
+
+  .rail-title { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; }
+  .rail-title .count {
+    font-size: 11px; font-weight: 500; color: var(--blue-600);
+    background: var(--blue-100); border: 1px solid var(--blue-200);
+    border-radius: 9px; padding: 1px 7px;
+  }
+  .rail-sub { margin-top: 5px; font-size: 11px; color: var(--text-3); line-height: 1.55; }
+
+  .rail-search {
+    width: 100%; height: 30px; margin-top: 10px; padding: 0 9px;
+    border: 1px solid var(--line-strong); border-radius: 6px;
+    background: #fbfcfe; color: var(--text); font-size: 12px;
+    outline: none; transition: .18s;
+  }
+  .rail-search::placeholder { color: #b6c0cd; }
+  .rail-search:focus { border-color: #91caff; background: #fff; box-shadow: 0 0 0 3px rgba(24, 144, 255, .1); }
+
+  .product-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .product-list::-webkit-scrollbar { width: 6px; }
+  .product-list::-webkit-scrollbar-thumb { background: #dde5f0; border-radius: 3px; }
+
+  .product-item {
+    position: relative; width: 100%; text-align: left;
+    padding: 10px 11px 10px 14px;
+    border: 1px solid transparent; border-radius: 8px;
+    background: transparent; cursor: pointer;
+    transition: background .16s, border-color .16s;
+  }
+  .product-item::before {
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px;
+    width: 3px; border-radius: 0 3px 3px 0; background: transparent;
+    transition: background .16s;
+  }
+  .product-item:hover { background: #f6f9fe; }
+  .product-item.active { background: #f0f7ff; border-color: #cbe6ff; }
+  .product-item.active::before { background: var(--blue); }
+  .product-item:focus-visible { outline: 2px solid var(--blue-200); outline-offset: 1px; }
+
+  .pi-name { display: block; font-size: 12.8px; font-weight: 600; line-height: 1.5; color: #25344a; }
+  .product-item.active .pi-name { color: var(--blue-700); }
+
+  .pi-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--text-3); }
+  .pi-tag { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 10px; font-weight: 600; flex: none; }
+  .pi-tag.bond { background: #e6f4ff; color: #1677ff; }
+  .pi-tag.stock { background: #fff1f0; color: #cf1322; }
+  .pi-tag.mix { background: #f6ffed; color: #389e0d; }
+  .pi-sep { color: #c9d2de; }
+  .pi-num b { color: #41536e; font-variant-numeric: tabular-nums; }
+  .pi-live { display: inline-flex; align-items: center; gap: 4px; color: #389e0d; }
+  .pi-live i { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+  .pi-live b { color: #389e0d; font-variant-numeric: tabular-nums; }
+
+  .rail-empty { padding: 26px 12px; text-align: center; font-size: 12px; color: var(--text-3); line-height: 1.8; }
+
+  .rail-foot {
+    flex: none; width: 100%;
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 14px; border: none; border-top: 1px solid #f0f3f8;
+    background: #fbfcff; color: var(--text-3);
+    font-size: 11.5px; text-align: left; cursor: pointer;
+    transition: .16s;
+  }
+  .rail-foot:hover { background: #f3f8ff; color: var(--blue-600); }
+  .rail-foot .gdot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px rgba(24, 144, 255, .14); flex: none; }
+  .rail-foot b { color: #41536e; font-variant-numeric: tabular-nums; }
+  .rail-foot .rf-right { margin-left: auto; color: #b6c0cd; }
+
+  /* ---- 右侧主区 ---- */
+  .main { flex: 1; min-width: 0; overflow-y: auto; padding: 22px 26px 120px; }
+  .main::-webkit-scrollbar, .chat-log::-webkit-scrollbar { width: 8px; }
+  .main::-webkit-scrollbar-thumb, .chat-log::-webkit-scrollbar-thumb { background: #d5deea; border-radius: 4px; }
+  .main-inner { max-width: 1040px; margin: 0 auto; }
+
+  .ctx {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 18px; flex-wrap: wrap;
+    padding: 16px 18px; margin-bottom: 14px;
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; box-shadow: var(--shadow-sm);
+  }
+  .ctx-main { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .ctx-avatar {
+    width: 44px; height: 44px; flex: none; border-radius: 11px;
+    display: grid; place-items: center;
+    font-size: 17px; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, #4bb2ff, #096dd9);
+    box-shadow: 0 5px 14px rgba(24, 144, 255, .28);
+  }
+  .ctx-avatar.global { background: linear-gradient(135deg, #9254de, #531dab); box-shadow: 0 5px 14px rgba(114, 46, 209, .28); }
+  .ctx-text { min-width: 0; }
+  .ctx-title { font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: .1px; }
+  .ctx-meta { margin-top: 5px; font-size: 11.5px; color: var(--text-2); line-height: 1.6; }
+  .ctx-side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ctx-stats { display: flex; gap: 8px; }
+
+  .stat {
+    min-width: 76px; padding: 6px 13px; text-align: center;
+    background: #fbfcff; border: 1px solid var(--line); border-radius: 8px;
+  }
+  .stat b { display: block; font-size: 18px; line-height: 1.2; color: var(--blue); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 11px; color: var(--text-3); }
+  .stat-green b { color: var(--green); }
+
+  .global-banner {
+    display: none; align-items: flex-start; gap: 9px;
+    padding: 11px 14px; margin-bottom: 14px;
+    background: #f7f2ff; border: 1px solid #e6d9fb;
+    border-radius: 9px; color: #5b3a91;
+    font-size: 12px; line-height: 1.65;
+  }
+  .global-banner.show { display: flex; animation: panelIn .25s ease; }
+  .gb-icon {
+    width: 16px; height: 16px; flex: none; margin-top: 1px;
+    border-radius: 50%; background: #9254de; color: #fff;
+    font-size: 10px; font-weight: 700; display: grid; place-items: center;
+  }
+
+  /* ============ 规则卡片 ============ */
+  .panel { display: none; }
+  .panel.active { display: block; animation: panelIn .28s ease; }
+
+  .rule-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .rule-card {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); overflow: hidden;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .rule-card:hover { border-color: #c3ddfb; box-shadow: 0 4px 14px rgba(16, 64, 128, .06); }
+  .rule-card.open { border-color: #a9d2fb; box-shadow: 0 8px 24px rgba(24, 144, 255, .10); }
+  .rule-card.ai-touched { border-color: #b7eb8f; }
+  .rule-card[data-isnew="1"] .rule-badge { background: #fff7e6; border-color: #ffe7ba; color: #d46b08; }
+
+  .rule-head { display: flex; align-items: center; gap: 14px; padding: 15px 18px; cursor: pointer; user-select: none; }
+  .rule-head:focus-visible { outline: 2px solid var(--blue-200); outline-offset: -2px; }
+
+  .rule-badge {
+    width: 36px; height: 36px; flex: none; border-radius: 9px;
+    background: var(--blue-100); border: 1px solid #d6ebff;
+    color: var(--blue-600); font-size: 14px; font-weight: 600;
+    display: grid; place-items: center;
+  }
+
+  .rule-main { flex: 1; min-width: 0; }
+  .rule-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .rule-title-row h3 { font-size: 14.5px; font-weight: 600; }
+
+  .pill { font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 4px; border: 1px solid transparent; white-space: nowrap; }
+  .pill-scope { background: #f4f7fb; color: #7086a3; border-color: #e3e9f2; }
+
+  .status-toggle {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 22px; padding: 0 9px; border-radius: 11px;
+    border: 1px solid transparent;
+    font-size: 11px; font-weight: 500; line-height: 1; cursor: pointer;
+    white-space: nowrap; transition: .18s;
+  }
+  .status-toggle .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .status-toggle.on { background: var(--green-bg); border-color: #d9f7be; color: #389e0d; }
+  .status-toggle.on .dot { background: var(--green); box-shadow: 0 0 0 2px rgba(82, 196, 26, .16); }
+  .status-toggle.off { background: #f5f7fa; border-color: #e3e9f2; color: #8b98ab; }
+  .status-toggle.off .dot { background: #b8c3d1; }
+  .status-toggle:hover { box-shadow: 0 0 0 3px rgba(24, 144, 255, .10); }
+  .status-toggle:focus-visible { outline: 2px solid var(--blue-200); outline-offset: 1px; }
+
+  .rule-title-input {
+    width: 300px; max-width: 50vw; height: 27px;
+    padding: 0 8px; border: 1px dashed #c9d6e8; border-radius: 5px;
+    background: #fff; color: var(--text);
+    font-size: 14px; font-weight: 600; outline: none;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .rule-title-input::placeholder { color: #a8b4c4; font-weight: 400; }
+  .rule-title-input:focus { border-style: solid; border-color: #91caff; box-shadow: 0 0 0 3px rgba(24, 144, 255, .10); }
+
+  .rule-summary { margin-top: 5px; font-size: 12.5px; color: var(--text-2); }
+  .rule-summary .op { color: var(--text-3); margin: 0 2px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .rule-summary b { color: var(--blue-600); font-variant-numeric: tabular-nums; }
+  .rule-summary b.empty { color: #a8b4c4; font-weight: 500; }
+
+  .rule-tail { display: flex; align-items: center; gap: 14px; }
+  .rule-code { font-size: 11.5px; color: var(--text-3); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .chev {
+    width: 8px; height: 8px; margin-top: -3px;
+    border-right: 1.6px solid #97a6ba; border-bottom: 1.6px solid #97a6ba;
+    transform: rotate(45deg); transition: transform .25s;
+  }
+  .rule-card.open .chev { transform: rotate(-135deg); margin-top: 3px; }
+
+  .rule-body { max-height: 0; overflow: hidden; transition: max-height .32s cubic-bezier(.4, 0, .2, 1); }
+  .rule-card.open .rule-body { max-height: 640px; }
+
+  .rule-body-inner { padding: 16px 18px 18px; border-top: 1px solid var(--line); background: #fcfdff; }
+
+  .field { margin-bottom: 15px; }
+  .field:last-of-type { margin-bottom: 0; }
+
+  .field-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #41536e; margin-bottom: 7px; }
+  .field-label::before { content: ""; width: 3px; height: 11px; border-radius: 2px; background: var(--blue); flex: none; }
+
+  .field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 7px; flex-wrap: wrap; }
+  .field-label-row .field-label { margin-bottom: 0; }
+  .field-hint { font-size: 11.5px; color: var(--text-3); }
+
+  .rule-desc {
+    width: 100%; min-height: 64px; padding: 9px 11px; resize: vertical;
+    border: 1px solid var(--line-strong); border-radius: 7px;
+    background: #fff; color: #2a3a52;
+    font-size: 12.8px; line-height: 1.75;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .rule-desc::placeholder { color: #b6c0cd; }
+  .rule-desc:focus { outline: none; border-color: #91caff; box-shadow: 0 0 0 3px rgba(24, 144, 255, .10); }
+
+  .formula-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 12px; background: #f6f9fd;
+    border: 1px dashed #cfe1f7; border-radius: 8px;
+  }
+
+  .f-select {
+    appearance: none; -webkit-appearance: none;
+    height: 34px; padding: 0 28px 0 10px;
+    border: 1px solid var(--line-strong); border-radius: 6px;
+    background-color: #fff; color: #2a3a52;
+    font-size: 12.8px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b98ab' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+    transition: border-color .16s, box-shadow .16s;
+  }
+  .f-select:hover { border-color: #b8cee8; }
+  .f-select:focus { outline: none; border-color: #91caff; box-shadow: 0 0 0 3px rgba(24, 144, 255, .10); }
+
+  .f-op { margin-left: 2px; color: var(--blue-700); font-weight: 600; border-color: var(--blue-200); background-color: #f0f8ff; }
+  .f-sym { color: #93a4bb; font-size: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  .th-wrap { position: relative; display: inline-flex; align-items: center; }
+  .th-input {
+    width: 88px; height: 34px; padding: 0 26px 0 10px;
+    border: 1px solid var(--line-strong); border-radius: 6px;
+    background: #fff; color: var(--text);
+    font-size: 13px; text-align: right; font-variant-numeric: tabular-nums;
+    transition: border-color .16s, box-shadow .16s, background-color .3s, color .3s;
+  }
+  .th-input::placeholder { color: #b6c0cd; }
+  .th-input:focus { outline: none; border-color: #91caff; box-shadow: 0 0 0 3px rgba(24, 144, 255, .10); }
+  .th-unit { position: absolute; right: 10px; font-size: 12px; color: var(--text-3); pointer-events: none; }
+
+  .link-btn { background: none; border: none; color: var(--text-3); font-size: 12px; padding: 5px 7px; border-radius: 4px; cursor: pointer; transition: .16s; }
+  .link-btn:hover { color: var(--blue); background: var(--blue-100); }
+
+  .ai-note {
+    display: none; align-items: center; gap: 5px;
+    margin-left: 2px; padding: 4px 8px; border-radius: 4px;
+    background: var(--green-bg); border: 1px solid #b7eb8f;
+    color: var(--green-dark); font-size: 11px; white-space: nowrap;
+  }
+  .ai-note.show { display: inline-flex; animation: popIn .3s ease; }
+  .ai-note::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--green); flex: none; }
+
+  @keyframes aiFlash {
+    0%, 100% { border-color: #52c41a; background: #f6ffed; box-shadow: 0 0 0 0 rgba(82, 196, 26, .35); }
+    50% { border-color: #389e0d; background: #eaffd6; box-shadow: 0 0 0 6px rgba(82, 196, 26, .16); }
+  }
+  .th-input.ai-flash { animation: aiFlash .72s ease-in-out 2; }
+  .th-input.ai-filled { border-color: #52c41a; background: #f6ffed; color: #237804; font-weight: 600; }
+
+  @keyframes cardPulse {
+    0%, 100% { box-shadow: 0 8px 24px rgba(24, 144, 255, .10); }
+    50% { box-shadow: 0 0 0 4px rgba(82, 196, 26, .16), 0 8px 24px rgba(24, 144, 255, .12); }
+  }
+  .rule-card.ai-touched { animation: cardPulse 1.2s ease-in-out 2; }
+
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px dashed #e2e8f2;
+  }
+
+  .safety-hint {
+    display: flex; align-items: center; gap: 7px;
+    padding: 6px 10px; border-radius: 6px;
+    background: #fffbe6; border: 1px solid #ffe58f;
+    color: #8a6d3b; font-size: 11.5px; line-height: 1.5;
+  }
+  .i-dot { width: 14px; height: 14px; flex: none; border-radius: 50%; background: #faad14; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+
+  .footer-actions { display: flex; align-items: center; gap: 10px; }
+  .rule-meta { font-size: 11px; color: var(--text-3); }
+  .delete-btn:hover { color: #cf1322; background: #fff1f0; }
+
+  .btn { height: 34px; padding: 0 16px; border-radius: 6px; border: 1px solid transparent; font-size: 13px; cursor: pointer; transition: .18s; white-space: nowrap; }
+  .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 10px rgba(24, 144, 255, .25); }
+  .btn-primary:hover { background: #40a9ff; }
+  .btn-primary:disabled { background: #c6d0dc; box-shadow: none; cursor: not-allowed; }
+  .btn-ghost { background: #fff; border-color: var(--line-strong); color: var(--text-2); }
+  .btn-ghost:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* ============ AI 悬浮球 ============ */
+  .copilot-fab {
+    position: fixed; right: 28px; bottom: 28px;
+    width: 58px; height: 58px; border: none; border-radius: 50%;
+    background: linear-gradient(135deg, #4bb2ff, #096dd9);
+    color: #fff; cursor: pointer; z-index: 80;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    box-shadow: 0 10px 24px rgba(9, 109, 217, .38);
+    animation: breathe 3s ease-in-out infinite;
+    transition: right .32s cubic-bezier(.4, 0, .2, 1);
+  }
+  .copilot-fab .ai-letters { font-size: 15px; font-weight: 700; letter-spacing: .5px; line-height: 1; }
+  .copilot-fab .ai-sub { font-size: 8px; letter-spacing: 1.2px; opacity: .85; line-height: 1; }
+  .copilot-fab::after {
+    content: ""; position: absolute; inset: -2px; border-radius: 50%;
+    border: 2px solid rgba(24, 144, 255, .45);
+    animation: ripple 2.8s ease-out infinite; pointer-events: none;
+  }
+  .fab-tip {
+    position: absolute; right: 72px; top: 50%;
+    transform: translateY(-50%) translateX(6px);
+    background: #1f2b3d; color: #fff;
+    font-size: 11.5px; padding: 6px 10px; border-radius: 6px;
+    white-space: nowrap; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    box-shadow: 0 6px 16px rgba(15, 35, 70, .24);
+  }
+  .copilot-fab:hover .fab-tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); box-shadow: 0 10px 24px rgba(9, 109, 217, .38); }
+    50% { transform: scale(1.055); box-shadow: 0 12px 30px rgba(9, 109, 217, .5); }
+  }
+  @keyframes ripple {
+    0% { transform: scale(1); opacity: .75; }
+    70% { transform: scale(1.55); opacity: 0; }
+    100% { transform: scale(1.55); opacity: 0; }
+  }
+
+  body.copilot-open .copilot-fab { right: 428px; }
+
+  /* ============ AI 侧边栏 ============ */
+  .copilot {
+    position: fixed; top: 0; right: 0; bottom: 0;
+    width: 400px; max-width: 100vw;
+    background: #fff; border-left: 1px solid var(--line);
+    box-shadow: -16px 0 40px rgba(15, 35, 70, .12);
+    display: flex; flex-direction: column; z-index: 70;
+    transform: translateX(100%);
+    transition: transform .34s cubic-bezier(.4, 0, .2, 1);
+  }
+  .copilot.open { transform: translateX(0); }
+
+  .copilot-head {
+    flex: none; display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #f7fbff, #fff);
+  }
+  .ai-avatar {
+    width: 34px; height: 34px; flex: none; border-radius: 9px;
+    background: linear-gradient(135deg, #40a9ff, #096dd9);
+    color: #fff; font-size: 12px; font-weight: 700;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 10px rgba(24, 144, 255, .3);
+  }
+  .copilot-title { flex: 1; min-width: 0; }
+  .copilot-title h3 { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+  .beta { font-size: 9px; font-weight: 600; letter-spacing: .4px; color: var(--blue-600); background: var(--blue-100); border: 1px solid var(--blue-200); border-radius: 3px; padding: 2px 5px; }
+  .copilot-title p { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+  .icon-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-3); font-size: 14px; cursor: pointer; display: grid; place-items: center; transition: .16s; }
+  .icon-btn:hover { background: #f2f5fa; color: #41536e; }
+
+  .chat-log { flex: 1; overflow-y: auto; padding: 16px; background: #fafcff; display: flex; flex-direction: column; gap: 14px; }
+
+  .msg { display: flex; gap: 8px; align-items: flex-start; animation: msgIn .25s ease; }
+  .msg.user { flex-direction: row-reverse; }
+
+  .msg-avatar { width: 26px; height: 26px; flex: none; border-radius: 7px; display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+  .msg-avatar.ai { background: linear-gradient(135deg, #40a9ff, #096dd9); color: #fff; }
+  .msg-avatar.user { background: #e8eef7; color: #5b6b83; }
+
+  .bubble { max-width: 300px; padding: 9px 12px; border-radius: 10px; font-size: 12.6px; line-height: 1.72; word-break: break-word; }
+  .msg.ai .bubble { background: #fff; border: 1px solid #e6ebf3; border-top-left-radius: 3px; color: #2a3a52; box-shadow: 0 1px 2px rgba(16, 34, 64, .04); }
+  .msg.user .bubble { max-width: 268px; background: var(--blue); color: #fff; border-top-right-radius: 3px; box-shadow: 0 4px 12px rgba(24, 144, 255, .25); }
+  .msg.ai .bubble b { color: var(--blue-700); font-weight: 600; }
+  .muted { color: var(--text-3); }
+
+  .file-chip { display: flex; align-items: center; gap: 8px; font-size: 12.4px; }
+  .file-sub { font-size: 11.5px; opacity: .85; margin-top: 5px; line-height: 1.55; }
+
+  .doc-icon { width: 12px; height: 15px; flex: none; display: inline-block; border: 1.3px solid currentColor; border-radius: 2px; position: relative; }
+  .doc-icon::after { content: ""; position: absolute; left: 2.5px; top: 4px; width: 5px; height: 1.2px; background: currentColor; box-shadow: 0 3px 0 currentColor; }
+
+  .suggest-row { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 34px; }
+  .suggest-row.hidden { display: none; }
+
+  .suggest { font-size: 11.5px; color: var(--blue-600); background: #f0f8ff; border: 1px solid #cfe6ff; border-radius: 20px; padding: 5px 10px; cursor: pointer; transition: .16s; }
+  .suggest:hover { background: #e0f0ff; border-color: #91caff; }
+
+  .typing { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; }
+  .typing i { width: 5px; height: 5px; border-radius: 50%; background: #9db4cf; animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .3s; }
+
+  @keyframes blink {
+    0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-2px); }
+  }
+
+  .spinner { width: 12px; height: 12px; flex: none; display: inline-block; border: 2px solid var(--blue-200); border-top-color: var(--blue); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .parsing-title { display: flex; align-items: center; gap: 7px; font-size: 12.6px; font-weight: 600; color: var(--blue-600); }
+  .parse-sub { font-size: 11px; color: var(--text-3); margin-top: 6px; line-height: 1.6; }
+
+  .progress { height: 3px; margin-top: 9px; background: #eaf1fa; border-radius: 2px; overflow: hidden; }
+  .progress::after { content: ""; display: block; height: 100%; width: 40%; border-radius: 2px; background: linear-gradient(90deg, #91caff, #1890ff); animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(270%); }
+  }
+
+  .parse-head { display: flex; align-items: center; gap: 6px; font-size: 12.8px; font-weight: 600; color: var(--green-dark); margin-bottom: 6px; }
+  .ok-dot { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--green); position: relative; }
+  .ok-dot::after { content: ""; position: absolute; left: 4px; top: 3.5px; width: 4px; height: 6px; border-right: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(45deg); }
+
+  .parse-card blockquote {
+    margin: 8px 0; padding: 8px 10px;
+    background: #f7faf4; border-left: 2px solid var(--green);
+    border-radius: 0 4px 4px 0;
+    font-size: 12px; color: #3d4d63; line-height: 1.7;
+  }
+  .parse-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .parse-meta span { font-size: 11px; padding: 3px 7px; border-radius: 4px; background: #f2f7fd; border: 1px solid #e0ecfa; color: #41536e; }
+  .parse-meta b { color: var(--blue-600); }
+  .parse-warn { font-size: 11.5px; line-height: 1.65; color: #8a6d3b; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 5px; padding: 6px 8px; margin-top: 8px; }
+
+  .copilot-actions { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #eef2f8; background: #fff; }
+  .upload-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 34px; padding: 0 12px; border-radius: 7px;
+    border: 1px dashed #91caff; background: #f0f8ff;
+    color: var(--blue-600); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; transition: .18s;
+  }
+  .upload-btn:hover { background: #e0f0ff; border-color: var(--blue); }
+  .upload-btn:disabled { opacity: .65; cursor: progress; }
+  .upload-tip { font-size: 10.5px; color: #a8b4c4; }
+
+  .composer { flex: none; display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid #eef2f8; background: #fff; }
+  .composer input {
+    flex: 1; height: 38px; padding: 0 12px;
+    border: 1px solid var(--line-strong); border-radius: 8px;
+    background: #fbfcfe; color: var(--text); font-size: 12.8px;
+    transition: .18s;
+  }
+  .composer input::placeholder { color: #a8b4c4; }
+  .composer input:focus { outline: none; border-color: #91caff; background: #fff; box-shadow: 0 0 0 3px rgba(24, 144, 255, .10); }
+  .send-btn {
+    width: 38px; height: 38px; flex: none;
+    border: none; border-radius: 8px;
+    background: var(--blue); color: #fff; font-size: 16px;
+    cursor: pointer; display: grid; place-items: center;
+    box-shadow: 0 4px 12px rgba(24, 144, 255, .3);
+    transition: .18s;
+  }
+  .send-btn:hover { background: #40a9ff; }
+
+  /* ============ Tooltip / Toast ============ */
+  .ai-tooltip {
+    position: fixed; z-index: 120;
+    transform: translate(-50%, -100%) translateY(6px);
+    background: var(--green-dark); color: #fff;
+    font-size: 12px; padding: 7px 11px; border-radius: 6px;
+    white-space: nowrap; pointer-events: none; opacity: 0;
+    box-shadow: 0 8px 20px rgba(35, 120, 4, .3);
+    transition: opacity .22s, transform .22s;
+  }
+  .ai-tooltip.show { opacity: 1; transform: translate(-50%, -100%) translateY(0); }
+  .ai-tooltip::after {
+    content: ""; position: absolute; left: 50%; bottom: -5px;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 5px solid var(--green-dark);
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 40px; z-index: 200;
+    transform: translate(-50%, 16px);
+    background: rgba(31, 43, 61, .94); color: #fff;
+    font-size: 12.8px; padding: 10px 18px; border-radius: 8px;
+    max-width: 80vw; opacity: 0;
+    box-shadow: 0 10px 30px rgba(15, 35, 70, .25);
+    transition: opacity .28s, transform .28s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 1180px) {
+    .rail { width: 248px; }
+    .main { padding: 18px 18px 110px; }
+    .rule-code { display: none; }
+  }
+
+  @media (max-width: 980px) {
+    .topbar { gap: 14px; padding: 0 14px; }
+    .brand-text span, .sys-status { display: none; }
+    .mode-btn { padding: 0 14px; }
+  }
+
+  @media (max-width: 900px) {
+    .body { flex-direction: column; }
+    .rail {
+      width: 100%; flex: none;
+      flex-direction: column;
+      border-right: none; border-bottom: 1px solid var(--line);
+    }
+    .rail-head { padding: 12px 14px 8px; }
+    .rail-sub { display: none; }
+    .rail-search { margin-top: 8px; }
+    .product-list {
+      flex-direction: row; overflow-x: auto; overflow-y: hidden;
+      gap: 6px; padding: 8px 10px;
+    }
+    .product-item { width: 228px; min-width: 228px; flex: none; }
+    .product-item::before { top: auto; bottom: 0; left: 10px; right: 10px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+    .rail-foot { display: none; }
+    .main { padding: 14px 14px 110px; }
+    .copilot { width: 100%; }
+    body.copilot-open .copilot-fab { display: none; }
+  }
+
+  @media (max-width: 620px) {
+    .ctx { padding: 13px 14px; }
+    .ctx-avatar { width: 38px; height: 38px; font-size: 15px; }
+    .ctx-title { font-size: 14.5px; }
+    .ctx-stats { display: none; }
+    .rule-title-input { width: 100%; max-width: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">PB</div>
+      <div class="brand-text">
+        <strong>PB 风控系统</strong>
+        <span>Prime Brokerage Risk Control</span>
+      </div>
+    </div>
+
+    <div class="mode-switch" role="tablist" aria-label="风控模式切换">
+      <button class="mode-btn active" data-mode="product" role="tab" aria-selected="true">产品风控</button>
+      <button class="mode-btn" data-mode="global" role="tab" aria-selected="false">全局风控</button>
+    </div>
+
+    <div class="topbar-right">
+      <span class="sys-status"><i></i>系统运行正常</span>
+      <span class="divider"></span>
+      <span>谭欣健</span>
+      <div class="user-avatar">谭</div>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- 左侧产品栏 -->
+    <aside class="rail" aria-label="在管产品列表">
+      <div class="rail-head">
+        <div class="rail-title">
+          <span>在管产品</span>
+          <span class="count" id="railCount">4</span>
+        </div>
+        <p class="rail-sub">选择产品查看其合同风控配置</p>
+        <input class="rail-search" id="railSearch" type="text" placeholder="搜索产品名称 / 基金代码" autocomplete="off">
+      </div>
+
+      <div class="product-list" id="productList"></div>
+
+      <button class="rail-foot" id="railFoot" type="button" title="查看全局风控规则">
+        <span class="gdot"></span>
+        <span>全局风控 <b id="footGlobal">3/4</b> 条启用 · 全部产品共享</span>
+        <span class="rf-right">›</span>
+      </button>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="main">
+      <div class="main-inner">
+        <section class="ctx">
+          <div class="ctx-main">
+            <div class="ctx-avatar" id="ctxAvatar">债</div>
+            <div class="ctx-text">
+              <h2 class="ctx-title" id="ctxTitle">易方达3号债券型基金合同风控</h2>
+              <p class="ctx-meta" id="ctxMeta"></p>
+            </div>
+          </div>
+          <div class="ctx-side">
+            <div class="ctx-stats">
+              <div class="stat"><b id="statTotal">4</b><span>规则条目</span></div>
+              <div class="stat stat-green"><b id="statEnabled">3</b><span>已启用</span></div>
+            </div>
+            <button class="btn btn-primary" id="newRuleBtn">+ 新建规则</button>
+          </div>
+        </section>
+
+        <div class="global-banner" id="globalBanner">
+          <span class="gb-icon">i</span>
+          <p>以下为全局风控规则，对全部在管产品统一生效。在此处的启用或修改会同时影响左侧全部产品，请确认影响范围后再操作。</p>
+        </div>
+
+        <div class="panels" id="panels"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- AI 悬浮球 -->
+<button class="copilot-fab" id="fab" type="button" aria-label="打开 AI Copilot">
+  <span class="fab-tip">AI 副驾 · 点击唤醒</span>
+  <span class="ai-letters">AI</span>
+  <span class="ai-sub">副驾</span>
+</button>
+
+<!-- AI 侧边栏 -->
+<aside class="copilot" id="copilot" aria-hidden="true">
+  <div class="copilot-head">
+    <div class="ai-avatar">AI</div>
+    <div class="copilot-title">
+      <h3>AI Copilot <span class="beta">Beta</span></h3>
+      <p>风控配置智能副驾 · 恒生 PB</p>
+    </div>
+    <button class="icon-btn" id="closeCopilot" type="button" title="收起侧边栏" aria-label="收起侧边栏">✕</button>
+  </div>
+
+  <div class="chat-log" id="chatLog">
+    <div class="msg ai">
+      <div class="msg-avatar ai">AI</div>
+      <div class="bubble">
+        你好，我是风控 Copilot，可以帮你：
+        <br>· 解释风控指标与公式口径
+        <br>· 解析当前产品的基金合同，生成规则草稿
+        <br><span class="muted">所有产出默认未启用，复核后由你开启。</span>
+      </div>
+    </div>
+
+    <div class="suggest-row" id="suggestRow">
+      <button class="suggest" type="button" data-q="发行人总资产是什么？">发行人总资产是什么？</button>
+      <button class="suggest" type="button" data-q="基金资产净值和总资产的区别？">净资产和总资产的区别？</button>
+      <button class="suggest" type="button" data-action="upload">解析当前产品合同</button>
+    </div>
+  </div>
+
+  <div class="copilot-actions">
+    <button class="upload-btn" id="uploadBtn" type="button"><span class="doc-icon"></span>上传基金合同</button>
+    <span class="upload-tip">支持 PDF / DOCX</span>
+  </div>
+
+  <form class="composer" id="composer">
+    <input id="askInput" type="text" placeholder="提问指标含义，或描述想配置的规则…" autocomplete="off">
+    <button type="submit" class="send-btn" title="发送" aria-label="发送">↑</button>
+  </form>
+</aside>
+
+<!-- AI Tooltip -->
+<div class="ai-tooltip" id="aiTooltip" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== 指标选项 ==================== */
+
+  const NUM_OPTIONS = ['股票市值', '债券市值', '可转债市值', '衍生品名义本金', '现金及一年内政府债券', '基金总资产'];
+  const DEN_OPTIONS = ['基金资产净值', '基金总资产', '基金负债', '基金份额总数'];
+  const OP_OPTIONS = ['不得超过', '不得低于', '大于', '大于等于', '等于', '小于'];
+
+  /* ==================== 产品与规则数据 ==================== */
+
+  const PRODUCTS = [
+    {
+      id: 'p3b',
+      name: '易方达3号债券型基金合同风控',
+      short: '易方达3号债券型',
+      code: '110018',
+      type: '债券型',
+      tone: 'bond',
+      tag: '债',
+      scale: '32.6 亿',
+      version: 'v2.3',
+      rules: [
+        {
+          id: 'bond', badge: '债', title: '单只债券集中度',
+          num: '债券市值', op: '不得超过', den: '基金资产净值',
+          threshold: '10%', code: 'SX0003', status: '已启用',
+          note: '单只债券（含可转债）按面值加应计利息估值，市值合计不得超过基金资产净值的 10%；国债、政策性金融债不计入。'
+        },
+        {
+          id: 'leverage', badge: '杠', title: '杠杆比例上限',
+          num: '基金总资产', op: '不得超过', den: '基金资产净值',
+          threshold: '140%', code: 'SX0003', status: '已启用',
+          note: '基金总资产 / 基金资产净值即杠杆倍数，合同约定上限 140%，超过即触发预警并限制新增买入。'
+        },
+        {
+          id: 'cash', badge: '流', title: '现金类资产下限',
+          num: '现金及一年内政府债券', op: '不得低于', den: '基金资产净值',
+          threshold: '5%', code: 'SX0003', status: '已启用',
+          note: '现金及到期日在一年以内的政府债券合计不得低于基金资产净值的 5%，用于应对日常赎回。'
+        },
+        {
+          id: 'convert', badge: '转', title: '可转债仓位上限',
+          num: '可转债市值', op: '不得超过', den: '基金资产净值',
+          threshold: '20%', code: 'SX0003', status: '未启用',
+          note: '可转债按转股价值与纯债价值孰高估值，市值合计不得超过基金资产净值的 20%；条款约定的转股期内另行计算。'
+        }
+      ]
+    },
+    {
+      id: 'p1s',
+      name: '易方达1号股票型基金合同风控',
+      short: '易方达1号股票型',
+      code: '110011',
+      type: '股票型',
+      tone: 'stock',
+      tag: '股',
+      scale: '58.2 亿',
+      version: 'v3.1',
+      rules: [
+        {
+          id: 'stock', badge: '集', title: '单只股票集中度',
+          num: '股票市值', op: '不得超过', den: '基金资产净值',
+          threshold: '10%', code: 'SX0001', status: '已启用',
+          note: '本基金持有一家公司发行的证券，其市值不得超过基金资产净值的 10%。「基金资产净值」按估值日收盘价扣除负债后计算，不含当日申赎。'
+        },
+        {
+          id: 'industry', badge: '行', title: '行业集中度上限',
+          num: '股票市值', op: '不得超过', den: '基金资产净值',
+          threshold: '30%', code: 'SX0001', status: '已启用',
+          note: '按申万一级行业分类，单一行业持仓市值不得超过基金资产净值的 30%，防止行业过度集中。'
+        },
+        {
+          id: 'position', badge: '仓', title: '股票仓位下限',
+          num: '股票市值', op: '不得低于', den: '基金资产净值',
+          threshold: '80%', code: 'SX0001', status: '已启用',
+          note: '股票资产占基金资产净值的比例不得低于 80%，低于下限时系统提示补仓并记录持仓偏离。'
+        },
+        {
+          id: 'illiquid', badge: '限', title: '流动性受限资产',
+          num: '股票市值', op: '不得超过', den: '基金资产净值',
+          threshold: '15%', code: 'SX0001', status: '未启用',
+          note: '流动性受限资产（停牌股票、限售股等）市值合计不得超过基金资产净值的 15%，被动超限需在 10 个交易日内调整。'
+        }
+      ]
+    },
+    {
+      id: 'p1b',
+      name: '易方达1号债券型基金合同风控',
+      short: '易方达1号债券型',
+      code: '110017',
+      type: '债券型',
+      tone: 'bond',
+      tag: '债',
+      scale: '21.4 亿',
+      version: 'v2.0',
+      rules: [
+        {
+          id: 'bond', badge: '债', title: '单只债券集中度',
+          num: '债券市值', op: '不得超过', den: '基金资产净值',
+          threshold: '10%', code: 'SX0001', status: '已启用',
+          note: '单只债券按面值加应计利息估值，市值合计不得超过基金资产净值的 10%；同业存单单独计算且不超过 20%。'
+        },
+        {
+          id: 'leverage', badge: '杠', title: '杠杆比例上限',
+          num: '基金总资产', op: '不得超过', den: '基金资产净值',
+          threshold: '140%', code: 'SX0001', status: '已启用',
+          note: '基金总资产 / 基金资产净值即杠杆倍数，合同约定上限 140%，超过即触发预警并限制新增买入。'
+        },
+        {
+          id: 'convert', badge: '转', title: '可转债仓位上限',
+          num: '可转债市值', op: '不得超过', den: '基金资产净值',
+          threshold: '20%', code: 'SX0001', status: '已启用',
+          note: '可转债市值合计不得超过基金资产净值的 20%；转股后按股票市值重新计入集中度指标。'
+        },
+        {
+          id: 'cash', badge: '流', title: '现金类资产下限',
+          num: '现金及一年内政府债券', op: '不得低于', den: '基金资产净值',
+          threshold: '5%', code: 'SX0001', status: '未启用',
+          note: '现金及到期日在一年以内的政府债券合计不得低于基金资产净值的 5%，用于应对日常赎回。'
+        }
+      ]
+    },
+    {
+      id: 'p2h',
+      name: '易方达2号混合型基金合同风控',
+      short: '易方达2号混合型',
+      code: '110022',
+      type: '混合型',
+      tone: 'mix',
+      tag: '混',
+      scale: '45.9 亿',
+      version: 'v1.8',
+      rules: [
+        {
+          id: 'stock', badge: '集', title: '单只股票集中度',
+          num: '股票市值', op: '不得超过', den: '基金资产净值',
+          threshold: '10%', code: 'SX0002', status: '已启用',
+          note: '本基金持有一家公司发行的证券，其市值不得超过基金资产净值的 10%。'
+        },
+        {
+          id: 'bond', badge: '债', title: '单只债券集中度',
+          num: '债券市值', op: '不得超过', den: '基金资产净值',
+          threshold: '10%', code: 'SX0002', status: '已启用',
+          note: '单只债券市值合计不得超过基金资产净值的 10%，与股票集中度分别计算。'
+        },
+        {
+          id: 'leverage', badge: '杠', title: '杠杆比例上限',
+          num: '基金总资产', op: '不得超过', den: '基金资产净值',
+          threshold: '140%', code: 'SX0002', status: '未启用',
+          note: '基金总资产 / 基金资产净值不得超过 140%，混合型产品合同约定较为宽松，暂未开启。'
+        },
+        {
+          id: 'industry', badge: '行', title: '行业集中度上限',
+          num: '股票市值', op: '不得超过', den: '基金资产净值',
+          threshold: '30%', code: 'SX0002', status: '未启用',
+          note: '按申万一级行业分类，单一行业持仓市值不得超过基金资产净值的 30%。'
+        }
+      ]
+    }
+  ];
+
+  const GLOBAL_RULES = [
+    {
+      id: 'g-issuer', badge: '发', title: '单一发行人集中度',
+      num: '债券市值', op: '不得超过', den: '基金资产净值',
+      threshold: '10%', code: 'GBL-ALL', status: '已启用',
+      note: '同一发行人（含其关联方）发行的全部证券市值合计不得超过基金资产净值的 10%，覆盖公司全部在管产品。'
+    },
+    {
+      id: 'g-industry', badge: '行', title: '行业集中度上限',
+      num: '股票市值', op: '不得超过', den: '基金资产净值',
+      threshold: '30%', code: 'GBL-ALL', status: '已启用',
+      note: '按申万一级行业分类，单一行业持仓市值不得超过基金资产净值的 30%，对全部在管产品统一生效。'
+    },
+    {
+      id: 'g-deriv', badge: '衍', title: '衍生品名义本金',
+      num: '衍生品名义本金', op: '不得超过', den: '基金资产净值',
+      threshold: '20%', code: 'GBL-ALL', status: '已启用',
+      note: '股指期货、国债期货等衍生品合约名义本金合计不得超过基金资产净值的 20%，套保头寸按合同约定豁免。'
+    },
+    {
+      id: 'g-related', badge: '关', title: '关联方持仓限制',
+      num: '股票市值', op: '不得超过', den: '基金资产净值',
+      threshold: '2%', code: 'GBL-ALL', status: '未启用',
+      note: '投资于关联方发行或承销的证券，市值合计不得超过基金资产净值的 2%，需事前向合规部报备。'
+    }
+  ];
+
+  /* ==================== 状态与工具 ==================== */
+
+  const state = {
+    mode: 'product',
+    pid: PRODUCTS[0].id,
+    parsing: false,
+    tipRAF: 0,
+    tipTimer: 0
+  };
+
+  let newRuleSeq = 0;
+
+  const chatLog = document.getElementById('chatLog');
+  const tooltipEl = document.getElementById('aiTooltip');
+  const panelsEl = document.getElementById('panels');
+
+  const $ = function (sel, root) { return (root || document).querySelector(sel); };
+  const $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function opts(list, selected) {
+    return list.map(function (o) {
+      return '<option' + (o === selected ? ' selected' : '') + '>' + o + '</option>';
+    }).join('');
+  }
+
+  function currentProduct() {
+    return PRODUCTS.filter(function (p) { return p.id === state.pid; })[0] || PRODUCTS[0];
+  }
+
+  function activeScope() {
+    return state.mode === 'global' ? 'global' : state.pid;
+  }
+
+  function scopeCounts(scope) {
+    const list = document.querySelector('.rule-list[data-list="' + scope + '"]');
+    if (!list) return { total: 0, on: 0 };
+    return {
+      total: list.querySelectorAll('.rule-card').length,
+      on: list.querySelectorAll('.rule-card.enabled').length
+    };
+  }
+
+  function toast(msg) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.body.appendChild(el);
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    setTimeout(function () {
+      el.classList.remove('show');
+      setTimeout(function () { el.remove(); }, 320);
+    }, 2800);
+  }
+
+  function scrollChat() {
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  /* ==================== 卡片渲染 ==================== */
+
+  function cardHTML(rule, scope) {
+    const isGlobal = scope === 'global';
+    const val = rule.threshold ? String(rule.threshold).replace('%', '') : '';
+    const enabled = rule.status === '已启用';
+
+    const hint = rule.isNew
+      ? (isGlobal
+          ? '新建全局规则默认未启用，启用后将同步影响全部产品'
+          : '新建规则默认未启用，填写完整后点击右上角状态按钮启用')
+      : (isGlobal
+          ? '全局规则启用后对全部在管产品生效，请确认影响范围'
+          : '规则仅在启用后生效，启用前请复核公式与阈值');
+
+    const meta = rule.isNew
+      ? '<span class="rule-meta">草稿 · 未保存</span><button type="button" class="link-btn delete-btn">删除</button>'
+      : '<span class="rule-meta">' + (isGlobal ? '最近修改 2026-11-26 · 风控部' : '最近修改 2026-11-28 · 谭欣健') + '</span>';
+
+    return '' +
+      '<article class="rule-card' + (enabled ? ' enabled' : '') + '" id="card-' + scope + '-' + rule.id + '"' +
+        ' data-id="' + rule.id + '" data-scope="' + scope + '" data-original="' + val + '"' +
+        ' data-isnew="' + (rule.isNew ? '1' : '0') + '"' +
+        ' data-num="' + rule.num + '" data-den="' + rule.den + '" data-op="' + rule.op + '">' +
+        '<div class="rule-head" role="button" tabindex="0" aria-expanded="false">' +
+          '<div class="rule-badge">' + rule.badge + '</div>' +
+          '<div class="rule-main">' +
+            '<div class="rule-title-row">' +
+              (rule.isNew
+                ? '<input class="rule-title-input" type="text" placeholder="填写规则名称，如：单只债券集中度" value="' + esc(rule.title || '') + '">'
+                : '<h3>' + rule.title + '</h3>') +
+              '<button type="button" class="status-toggle ' + (enabled ? 'on' : 'off') + '"' +
+                ' title="' + (enabled ? '点击停用' : '点击启用') + '">' +
+                '<span class="dot"></span>' + (enabled ? '已启用' : '未启用') +
+              '</button>' +
+              '<span class="pill pill-scope">' + (isGlobal ? '全局级 · 全部产品' : '产品级') + '</span>' +
+            '</div>' +
+            '<p class="rule-summary">' + rule.num +
+              ' <span class="op">÷</span> ' + rule.den +
+              ' <span class="op">' + rule.op + '</span> ' +
+              (val ? '<b>' + rule.threshold + '</b>' : '<b class="empty">—</b>') + '</p>' +
+          '</div>' +
+          '<div class="rule-tail">' +
+            '<span class="rule-code">' + rule.code + '</span>' +
+            '<span class="chev"></span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="rule-body">' +
+          '<div class="rule-body-inner">' +
+
+            '<div class="field">' +
+              '<label class="field-label" for="desc-' + scope + '-' + rule.id + '">规则释义</label>' +
+              '<textarea class="rule-desc" id="desc-' + scope + '-' + rule.id + '" rows="3" spellcheck="false"' +
+                ' placeholder="填写该规则的具体释义，例如：此处总资产指基金净资产…">' + rule.note + '</textarea>' +
+            '</div>' +
+
+            '<div class="field">' +
+              '<div class="field-label-row">' +
+                '<span class="field-label">风控公式构造器</span>' +
+                '<span class="field-hint">选择指标并设置阈值，系统将按公式实时校验</span>' +
+              '</div>' +
+              '<div class="formula-bar">' +
+                '<select class="f-select" aria-label="分子指标">' + opts(NUM_OPTIONS, rule.num) + '</select>' +
+                '<span class="f-sym">÷</span>' +
+                '<select class="f-select" aria-label="分母指标">' + opts(DEN_OPTIONS, rule.den) + '</select>' +
+                '<select class="f-select f-op" aria-label="操作符">' + opts(OP_OPTIONS, rule.op) + '</select>' +
+                '<span class="th-wrap">' +
+                  '<input class="th-input" id="th-' + scope + '-' + rule.id + '" type="text" inputmode="decimal" value="' + val + '" placeholder="0" aria-label="阈值">' +
+                  '<span class="th-unit">%</span>' +
+                '</span>' +
+                '<span class="ai-note">AI 草稿 · 待复核</span>' +
+                '<button type="button" class="link-btn reset-btn">重置</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="card-footer">' +
+              '<p class="safety-hint"><span class="i-dot">!</span>' + hint + '</p>' +
+              '<div class="footer-actions">' + meta + '</div>' +
+            '</div>' +
+
+          '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function render() {
+    let html = '';
+    PRODUCTS.forEach(function (p) {
+      html += '<section class="panel" data-panel="' + p.id + '">' +
+        '<div class="rule-list" data-list="' + p.id + '">' +
+          p.rules.map(function (r) { return cardHTML(r, p.id); }).join('') +
+        '</div>' +
+      '</section>';
+    });
+    html += '<section class="panel" data-panel="global">' +
+      '<div class="rule-list" data-list="global">' +
+        GLOBAL_RULES.map(function (r) { return cardHTML(r, 'global'); }).join('') +
+      '</div>' +
+    '</section>';
+    panelsEl.innerHTML = html;
+    renderRail('');
+  }
+
+  /* ==================== 左侧产品栏 ==================== */
+
+  function renderRail(filter) {
+    const host = document.getElementById('productList');
+    const kw = (filter || '').trim().toLowerCase();
+
+    const items = PRODUCTS.filter(function (p) {
+      return !kw || p.name.toLowerCase().indexOf(kw) > -1 || p.code.indexOf(kw) > -1;
+    });
+
+    if (!items.length) {
+      host.innerHTML = '<div class="rail-empty">没有匹配的产品<br>试试搜索产品名称或基金代码</div>';
+      return;
+    }
+
+    host.innerHTML = items.map(function (p) {
+      const c = scopeCounts(p.id);
+      const active = state.mode === 'product' && state.pid === p.id;
+      return '<button type="button" class="product-item' + (active ? ' active' : '') + '" data-pid="' + p.id + '">' +
+        '<span class="pi-name">' + esc(p.name) + '</span>' +
+        '<span class="pi-meta">' +
+          '<span class="pi-tag ' + p.tone + '">' + p.tag + '</span>' +
+          '<span>' + p.code + '</span>' +
+          '<span class="pi-sep">·</span>' +
+          '<span class="pi-num"><b class="pi-total">' + c.total + '</b> 条</span>' +
+          '<span class="pi-live"><i></i>启用 <b class="pi-on">' + c.on + '</b></span>' +
+        '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function refreshRailCounts() {
+    PRODUCTS.forEach(function (p) {
+      const item = document.querySelector('.product-item[data-pid="' + p.id + '"]');
+      if (!item) return;
+      const c = scopeCounts(p.id);
+      const total = item.querySelector('.pi-total');
+      const on = item.querySelector('.pi-on');
+      if (total) total.textContent = c.total;
+      if (on) on.textContent = c.on;
+    });
+
+    const rc = document.getElementById('railCount');
+    if (rc) rc.textContent = PRODUCTS.length;
+
+    const g = scopeCounts('global');
+    const foot = document.getElementById('footGlobal');
+    if (foot) foot.textContent = g.on + '/' + g.total;
+  }
+
+  /* ==================== 视图切换 ==================== */
+
+  function updateStats() {
+    const c = scopeCounts(activeScope());
+    document.getElementById('statTotal').textContent = c.total;
+    document.getElementById('statEnabled').textContent = c.on;
+
+    const g = scopeCounts('global');
+    const foot = document.getElementById('footGlobal');
+    if (foot) foot.textContent = g.on + '/' + g.total;
+  }
+
+  function updateContext() {
+    const avatar = document.getElementById('ctxAvatar');
+    const title = document.getElementById('ctxTitle');
+    const meta = document.getElementById('ctxMeta');
+    const banner = document.getElementById('globalBanner');
+
+    if (state.mode === 'global') {
+      avatar.textContent = '全';
+      avatar.className = 'ctx-avatar global';
+      title.textContent = '全局风控 · 全部产品共享';
+      meta.textContent = '对 ' + PRODUCTS.length + ' 只在管产品统一生效 · 优先级高于产品级配置 · 由风控部集中维护';
+      banner.classList.add('show');
+    } else {
+      const p = currentProduct();
+      avatar.textContent = p.tag;
+      avatar.className = 'ctx-avatar';
+      title.textContent = p.name;
+      meta.textContent = '基金代码 ' + p.code + ' · ' + p.type + ' · 规模 ' + p.scale +
+        ' · 合同版本 ' + p.version + ' · 同步全局风控 ' + GLOBAL_RULES.length + ' 条';
+      banner.classList.remove('show');
+    }
+    updateStats();
+  }
+
+  function activate() {
+    const scope = activeScope();
+
+    $$('.panel').forEach(function (pa) {
+      pa.classList.toggle('active', pa.dataset.panel === scope);
+    });
+
+    $$('.product-item').forEach(function (b) {
+      b.classList.toggle('active', state.mode === 'product' && b.dataset.pid === state.pid);
+    });
+
+    $$('.mode-btn').forEach(function (b) {
+      const on = b.dataset.mode === state.mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+
+    hideTooltip();
+    updateContext();
+    refreshRailCounts();
+  }
+
+  function setMode(mode) {
+    if (state.mode === mode) return;
+    state.mode = mode;
+    activate();
+  }
+
+  function setProduct(pid) {
+    if (!pid) return;
+    if (state.mode === 'product' && state.pid === pid) return;
+    state.pid = pid;
+    state.mode = 'product';
+    activate();
+  }
+
+  /* ==================== 卡片交互 ==================== */
+
+  function toggleCard(card) {
+    if (!card) return;
+    const open = card.classList.toggle('open');
+    const head = card.querySelector('.rule-head');
+    if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function refreshSummary(card) {
+    if (!card) return;
+    const selects = card.querySelectorAll('.f-select');
+    const num = selects[0] ? selects[0].value : '';
+    const den = selects[1] ? selects[1].value : '';
+    const op = selects[2] ? selects[2].value : '';
+    const input = card.querySelector('.th-input');
+    const raw = input ? input.value.trim().replace(/%$/, '') : '';
+    const sum = card.querySelector('.rule-summary');
+    if (!sum) return;
+
+    sum.innerHTML =
+      num + ' <span class="op">÷</span> ' + den +
+      ' <span class="op">' + op + '</span> ' +
+      (raw ? '<b>' + esc(raw) + '%</b>' : '<b class="empty">—</b>');
+  }
+
+  function setEnabled(card, enabled) {
+    card.classList.toggle('enabled', enabled);
+    const btn = card.querySelector('.status-toggle');
+    if (btn) {
+      btn.className = 'status-toggle ' + (enabled ? 'on' : 'off');
+      btn.title = enabled ? '点击停用' : '点击启用';
+      btn.innerHTML = '<span class="dot"></span>' + (enabled ? '已启用' : '未启用');
+    }
+    if (enabled) {
+      const note = card.querySelector('.ai-note');
+      if (note) note.classList.remove('show');
+    }
+    updateStats();
+    refreshRailCounts();
+  }
+
+  function toggleStatus(card) {
+    if (!card) return;
+    const willEnable = !card.classList.contains('enabled');
+    const isGlobal = card.dataset.scope === 'global';
+
+    const titleInput = card.querySelector('.rule-title-input');
+    const title = (titleInput ? titleInput.value : card.querySelector('h3').textContent).trim();
+
+    if (willEnable) {
+      if (!title) {
+        toast('请先填写规则名称');
+        if (titleInput) titleInput.focus();
+        return;
+      }
+      const input = card.querySelector('.th-input');
+      if (!input || !input.value.trim() || isNaN(parseFloat(input.value))) {
+        toast('请先填写有效的阈值（数字）');
+        if (input) input.focus();
+        return;
+      }
+    }
+
+    setEnabled(card, willEnable);
+
+    if (willEnable) {
+      toast(isGlobal
+        ? '「' + title + '」已启用，将对全部 ' + PRODUCTS.length + ' 只产品生效'
+        : '「' + title + '」已启用，将参与当前产品的风控校验');
+    } else {
+      toast(isGlobal
+        ? '「' + title + '」已停用，全部产品不再校验该条'
+        : '「' + title + '」已停用，不再参与当前产品的风控校验');
+    }
+  }
+
+  function resetCard(card) {
+    const input = card.querySelector('.th-input');
+    if (input) {
+      input.value = card.dataset.original || '';
+      input.classList.remove('ai-flash', 'ai-filled');
+    }
+    const selects = card.querySelectorAll('.f-select');
+    if (selects[0] && card.dataset.num) selects[0].value = card.dataset.num;
+    if (selects[1] && card.dataset.den) selects[1].value = card.dataset.den;
+    if (selects[2] && card.dataset.op) selects[2].value = card.dataset.op;
+
+    card.classList.remove('ai-touched');
+    const note = card.querySelector('.ai-note');
+    if (note) note.classList.remove('show');
+
+    refreshSummary(card);
+    updateStats();
+    toast('已恢复到该规则最近一次保存的配置');
+  }
+
+  function deleteCard(card) {
+    if (!card) return;
+    const titleInput = card.querySelector('.rule-title-input');
+    const title = (titleInput ? titleInput.value.trim() : '') || '未命名规则';
+    const isGlobal = card.dataset.scope === 'global';
+    card.remove();
+    updateStats();
+    refreshRailCounts();
+    toast('已删除「' + title + '」' + (isGlobal ? '，该条全局规则不再生效' : ''));
+  }
+
+  function createRule() {
+    const scope = activeScope();
+    const list = document.querySelector('.rule-list[data-list="' + scope + '"]');
+    if (!list) return;
+
+    newRuleSeq += 1;
+    const rule = {
+      id: 'new-' + Date.now() + '-' + newRuleSeq,
+      isNew: true,
+      badge: '新',
+      title: '',
+      num: NUM_OPTIONS[0],
+      op: OP_OPTIONS[0],
+      den: DEN_OPTIONS[0],
+      threshold: '',
+      code: (scope === 'global' ? 'GBL' : 'DRAFT') + '-' + String(newRuleSeq).padStart(3, '0'),
+      status: '未启用',
+      note: ''
+    };
+
+    const holder = document.createElement('div');
+    holder.innerHTML = cardHTML(rule, scope);
+    const card = holder.firstElementChild;
+
+    list.insertBefore(card, list.firstElementChild);
+    card.classList.add('open');
+    const head = card.querySelector('.rule-head');
+    if (head) head.setAttribute('aria-expanded', 'true');
+
+    updateStats();
+    refreshRailCounts();
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    setTimeout(function () {
+      const ti = card.querySelector('.rule-title-input');
+      if (ti) ti.focus();
+    }, 320);
+
+    toast(scope === 'global'
+      ? '已新增空白全局规则，启用后将影响全部 ' + PRODUCTS.length + ' 只产品'
+      : '已新增空白规则，填写后点击右上角状态按钮启用');
+  }
+
+  function onCardClick(e) {
+    const statusBtn = e.target.closest('.status-toggle');
+    if (statusBtn) { toggleStatus(statusBtn.closest('.rule-card')); return; }
+
+    if (e.target.closest('.rule-title-input')) return;
+
+    const deleteBtn = e.target.closest('.delete-btn');
+    if (deleteBtn) { deleteCard(deleteBtn.closest('.rule-card')); return; }
+
+    const head = e.target.closest('.rule-head');
+    if (head) { toggleCard(head.closest('.rule-card')); return; }
+
+    const resetBtn = e.target.closest('.reset-btn');
+    if (resetBtn) { resetCard(resetBtn.closest('.rule-card')); }
+  }
+
+  /* ==================== Tooltip ==================== */
+
+  function hideTooltip() {
+    tooltipEl.classList.remove('show');
+    cancelAnimationFrame(state.tipRAF);
+    clearTimeout(state.tipTimer);
+  }
+
+  function showTooltip(target, text, duration) {
+    tooltipEl.textContent = text;
+    tooltipEl.classList.add('show');
+    cancelAnimationFrame(state.tipRAF);
+    clearTimeout(state.tipTimer);
+
+    const place = function () {
+      const r = target.getBoundingClientRect();
+      tooltipEl.style.left = (r.left + r.width / 2) + 'px';
+      tooltipEl.style.top = (r.top - 10) + 'px';
+      state.tipRAF = requestAnimationFrame(place);
+    };
+    place();
+
+    state.tipTimer = setTimeout(hideTooltip, duration || 4500);
+  }
+
+  /* ==================== 合同解析 + AI 自动填入 ==================== */
+
+  function targetRuleOf(product) {
+    return product.rules.filter(function (r) { return /集中度/.test(r.title); })[0] || product.rules[0];
+  }
+
+  function successHTML(product, rule) {
+    return '<div class="parse-card">' +
+      '<div class="parse-head"><span class="ok-dot"></span>合同解析完成</div>' +
+      '<p class="parse-sub">《' + product.short + '基金合同》 · 第 8.2 条 投资限制</p>' +
+      '<blockquote>“本基金持有单一证券的市值不得超过基金资产净值的 <b>5%</b>。”</blockquote>' +
+      '<div class="parse-meta">' +
+        '<span>匹配规则：' + rule.title + '</span>' +
+        '<span>提取阈值：<b>5%</b></span>' +
+      '</div>' +
+      '<p class="parse-warn">已生成规则草稿（绿色高亮），默认为未启用。请复核后点击卡片右上角状态按钮启用。</p>' +
+    '</div>';
+  }
+
+  function aiFillContract(product, rule) {
+    if (state.mode !== 'product') setMode('product');
+    if (state.pid !== product.id) setProduct(product.id);
+
+    const card = document.getElementById('card-' + product.id + '-' + rule.id);
+    if (!card) return;
+
+    const head = card.querySelector('.rule-head');
+    card.classList.add('open');
+    if (head) head.setAttribute('aria-expanded', 'true');
+
+    setTimeout(function () {
+      const input = card.querySelector('.th-input');
+      if (!input) return;
+
+      input.value = '5';
+      input.classList.remove('ai-flash', 'ai-filled');
+      void input.offsetWidth;
+      input.classList.add('ai-flash');
+      input.addEventListener('animationend', function onEnd() {
+        input.classList.remove('ai-flash');
+        input.classList.add('ai-filled');
+        input.removeEventListener('animationend', onEnd);
+      });
+
+      card.classList.remove('ai-touched');
+      void card.offsetWidth;
+      card.classList.add('ai-touched');
+
+      const note = card.querySelector('.ai-note');
+      if (note) note.classList.add('show');
+
+      setEnabled(card, false);
+      refreshSummary(card);
+
+      showTooltip(input, '「' + rule.title + '」已填入 5%，默认未启用，请复核');
+    }, 620);
+
+    setTimeout(function () {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+  }
+
+  function runContractParse() {
+    if (state.parsing) return;
+    state.parsing = true;
+
+    const product = currentProduct();
+    const rule = targetRuleOf(product);
+
+    const row = document.getElementById('suggestRow');
+    if (row) row.classList.add('hidden');
+
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>正在解析…';
+
+    pushMsg('user',
+      '<div class="file-chip"><span class="doc-icon"></span><span>' + esc(product.short) + '_基金合同.pdf</span></div>' +
+      '<div class="file-sub">请解析投资限制条款，并自动填入风控规则</div>');
+
+    const loading = pushMsg('ai',
+      '<div class="parsing">' +
+        '<div class="parsing-title"><span class="spinner"></span>AI 正在解析合同…</div>' +
+        '<p class="parse-sub">识别条款 · 提取阈值 · 匹配风控规则</p>' +
+        '<div class="progress"></div>' +
+      '</div>');
+
+    setTimeout(function () {
+      loading.querySelector('.bubble').innerHTML = successHTML(product, rule);
+      scrollChat();
+
+      btn.disabled = false;
+      btn.innerHTML = '<span class="doc-icon"></span>重新上传合同';
+      state.parsing = false;
+
+      aiFillContract(product, rule);
+    }, 1500);
+  }
+
+  /* ==================== 指标问答 ==================== */
+
+  const KB = {
+    issuer:
+      '<b>发行人总资产</b>指债券/股票的发行主体（上市公司、发债企业等）在某一时点经审计的合并资产负债表中的资产总额，反映其资源规模与偿债能力。' +
+      '<br><br>风控中的常见用途：' +
+      '<br>· 信用债准入：发行人总资产 / 净资产低于门槛则禁止入库；' +
+      '<br>· 单一发行人集中度：以发行人维度合并计算敞口。' +
+      '<br><br><span class="muted">注意：它属于「发行人报表口径」，与「基金资产净值」（本基金净资产）不是同一概念。</span>',
+
+    netasset:
+      '<b>基金总资产</b>＝股票、债券、现金、应收款等全部资产市值之和。' +
+      '<br><b>基金资产净值（净资产）</b>＝总资产 − 负债。' +
+      '<br><br>杠杆率 = 总资产 ÷ 净资产，公募基金通常不得超过 140%；集中度类指标一般以「净资产」为分母，合同另有约定的从约定。',
+
+    concentration:
+      '<b>集中度</b>衡量单一标的占组合的比重，常用分母为基金资产净值。' +
+      '<br><br>监管上的「双十规定」：' +
+      '<br>· 一只基金持有一家公司证券 ≤ 基金资产净值 10%；' +
+      '<br>· 同一管理人旗下全部基金持有一家公司证券 ≤ 该证券的 10%。' +
+      '<br><br><span class="muted">各产品合同可约定更严格的口径，以合同为准。</span>',
+
+    leverage:
+      '<b>杠杆比例</b> = 基金总资产 ÷ 基金资产净值。' +
+      '<br>总资产 140、净资产 100 时，杠杆为 140%，是公募基金的一般上限。' +
+      '<br><br>超限后系统会拦截新增买入，并向风控员推送预警。',
+
+    convertible:
+      '<b>可转债</b>兼具债性与股性，风控上通常：' +
+      '<br>· 按「债券市值」计入债券集中度；' +
+      '<br>· 转股后按「股票市值」计入股票集中度；' +
+      '<br>· 部分合同要求单独设置可转债仓位上限。' +
+      '<br><br>建议在公式构造器中明确分子口径，避免重复计算。',
+
+    contract:
+      '点击下方的 <b>上传基金合同</b>，我会解析<b>当前选中产品</b>的合同，识别投资限制条款、提取阈值，并在该产品的规则列表里生成草稿（高亮标记）。' +
+      '<br><br>AI 不会自动保存或启用，需你人工复核后点击状态按钮开启。',
+
+    fallback:
+      '我可以帮你解释风控指标口径、监管要求，或解析当前产品的基金合同并生成规则草稿。' +
+      '<br><br>试试问我：' +
+      '<br>· 发行人总资产是什么？' +
+      '<br>· 基金资产净值和总资产的区别？' +
+      '<br>· 集中度里的「双十规定」是什么？'
+  };
+
+  function answerFor(q) {
+    if (/发行人/.test(q) && /总资产/.test(q)) return KB.issuer;
+    if (/净资产|总资产|净额/.test(q)) return KB.netasset;
+    if (/集中度|双十|10%/.test(q)) return KB.concentration;
+    if (/杠杆|140/.test(q)) return KB.leverage;
+    if (/可转债/.test(q)) return KB.convertible;
+    if (/合同|解析|上传/.test(q)) return KB.contract;
+    return KB.fallback;
+  }
+
+  function pushMsg(role, html) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + role;
+    wrap.innerHTML =
+      '<div class="msg-avatar ' + role + '">' + (role === 'ai' ? 'AI' : '谭') + '</div>' +
+      '<div class="bubble">' + html + '</div>';
+    chatLog.appendChild(wrap);
+    scrollChat();
+    return wrap;
+  }
+
+  function ask(q) {
+    q = (q || '').trim();
+    if (!q) return;
+
+    const row = document.getElementById('suggestRow');
+    if (row) row.classList.add('hidden');
+
+    pushMsg('user', esc(q));
+
+    const typing = pushMsg('ai',
+      '<span class="typing"><i></i><i></i><i></i></span> <span class="muted">正在检索风控指标库…</span>');
+
+    setTimeout(function () {
+      typing.querySelector('.bubble').innerHTML = answerFor(q);
+      scrollChat();
+    }, 1000);
+  }
+
+  /* ==================== 侧边栏控制 ==================== */
+
+  function openCopilot() {
+    document.getElementById('copilot').classList.add('open');
+    document.getElementById('copilot').setAttribute('aria-hidden', 'false');
+    document.body.classList.add('copilot-open');
+    setTimeout(function () {
+      const input = document.getElementById('askInput');
+      if (input) input.focus();
+    }, 360);
+  }
+
+  function closeCopilot() {
+    document.getElementById('copilot').classList.remove('open');
+    document.getElementById('copilot').setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('copilot-open');
+  }
+
+  /* ==================== 事件绑定 ==================== */
+
+  function bindEvents() {
+    $$('.mode-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
+    });
+
+    document.getElementById('productList').addEventListener('click', function (e) {
+      const item = e.target.closest('.product-item');
+      if (item) setProduct(item.dataset.pid);
+    });
+
+    document.getElementById('railSearch').addEventListener('input', function () {
+      renderRail(this.value);
+    });
+
+    document.getElementById('railFoot').addEventListener('click', function () {
+      setMode('global');
+    });
+
+    panelsEl.addEventListener('click', onCardClick);
+    panelsEl.addEventListener('change', function (e) {
+      if (e.target.classList.contains('f-select')) {
+        refreshSummary(e.target.closest('.rule-card'));
+      }
+    });
+    panelsEl.addEventListener('input', function (e) {
+      if (e.target.classList.contains('th-input')) {
+        refreshSummary(e.target.closest('.rule-card'));
+      }
+    });
+    panelsEl.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rule-head')) {
+        e.preventDefault();
+        toggleCard(e.target.closest('.rule-card'));
+      }
+    });
+
+    document.getElementById('fab').addEventListener('click', function () {
+      const isOpen = document.getElementById('copilot').classList.contains('open');
+      if (isOpen) { closeCopilot(); } else { openCopilot(); }
+    });
+
+    document.getElementById('closeCopilot').addEventListener('click', closeCopilot);
+    document.getElementById('uploadBtn').addEventListener('click', runContractParse);
+
+    document.getElementById('composer').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const input = document.getElementById('askInput');
+      const q = input.value;
+      input.value = '';
+      ask(q);
+    });
+
+    chatLog.addEventListener('click', function (e) {
+      const chip = e.target.closest('.suggest');
+      if (!chip) return;
+      if (chip.dataset.action === 'upload') { runContractParse(); return; }
+      ask(chip.dataset.q);
+    });
+
+    document.getElementById('newRuleBtn').addEventListener('click', createRule);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeCopilot();
+        hideTooltip();
+      }
+    });
+  }
+
+  /* ==================== 初始化 ==================== */
+
+  render();
+  bindEvents();
+  activate();
+})();
+</script>
+</body>
+</html>
